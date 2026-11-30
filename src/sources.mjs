@@ -47,10 +47,10 @@ export async function fetchAshby(company) {
     const location = clean(
       [...new Set([job.location, ...secondary].filter(Boolean))].join(' · '),
     );
-    const remote =
-      Boolean(job.isRemote) ||
-      /remote/i.test(job.workplaceType ?? '') ||
-      /remote/i.test(location);
+    // workplaceType is authoritative: Ashby still sets the legacy isRemote flag on Hybrid roles.
+    const remote = job.workplaceType
+      ? /remote/i.test(job.workplaceType)
+      : Boolean(job.isRemote) || /remote/i.test(location);
 
     return {
       id: `ashby:${company.slug}:${job.id}`,

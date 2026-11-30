@@ -36,13 +36,26 @@ export function scoreJob(job, profile) {
     if (hasTerm(title, term)) score += penalty;
   }
 
-  // Reward postings that look remote-friendly when the body says so.
-  if (job.remote) score += 6;
+  score += profile.location ? locationFit(job, profile.location) : job.remote ? 6 : 0;
 
   return {
     score: clamp(Math.round(score), 0, 100),
     matched: [...matched].slice(0, 12),
   };
+}
+
+/**
+ * Where the job can be done from, against profile.location:
+ * only in another country -> penalty; remote (from home) -> bonus; on-site nearby -> neutral; on-site elsewhere -> penalty.
+ * shortcut: "another country" is a fixed word list, so a remote role naming an unlisted country still gets the bonus.
+ */
+export function locationFit(job, where) {
+  const loc = String(job.location ?? '').toLowerCase();
+  const any = (terms) => (terms ?? []).some((term) => hasTerm(loc, term));
+  if (any(where.otherRegions) && !any(where.homeRegions)) return where.otherRegionPenalty ?? 0;
+  if (job.remote) return where.remoteBonus ?? 0;
+  if (any(where.localAreas)) return 0;
+  return where.onsitePenalty ?? 0;
 }
 
 /**

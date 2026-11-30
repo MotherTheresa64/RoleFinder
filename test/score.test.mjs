@@ -79,3 +79,31 @@ test('terms match whole words only', async () => {
   assert.equal(hasTerm('c++ / ci/cd', 'ci/cd'), true);
   assert.equal(hasTerm('react.js developer', 'react'), true);
 });
+
+test('location preferences rank remote at home above on-site, and other countries last', () => {
+  const where = {
+    remoteBonus: 15, onsitePenalty: -10, otherRegionPenalty: -30,
+    homeRegions: ['us', 'united states'], localAreas: ['missouri'], otherRegions: ['canada', 'india', 'london'],
+  };
+  const withWhere = { ...profile, location: where };
+  const at = (job) => scoreJob({ title: 'React Engineer', ...job }, withWhere).score;
+
+  const remoteUs = at({ remote: true, location: 'Remote - US · London' });
+  const remotePlain = at({ remote: true, location: 'Remote' });
+  const local = at({ location: 'Kansas City, Missouri' });
+  const onsite = at({ location: 'San Francisco, CA' });
+  const abroad = at({ remote: true, location: 'Remote Canada' });
+
+  assert.equal(remoteUs, remotePlain);
+  assert.ok(remotePlain > local && local > onsite && onsite > abroad);
+});
+
+test('Engineer I is not mistaken for Engineer II or III', () => {
+  const ladder = { ...profile, roleKeywords: { 'engineer i': 10 }, seniorityPenalty: { ii: -8, iii: -25 } };
+  const one = scoreJob({ title: 'Software Engineer I' }, ladder).score;
+  const two = scoreJob({ title: 'Software Engineer II' }, ladder).score;
+  const three = scoreJob({ title: 'Software Engineer III' }, ladder).score;
+
+  assert.ok(one > two && two >= three);
+  assert.equal(scoreJob({ title: 'Software Engineer III' }, ladder).matched.includes('engineer i'), false);
+});

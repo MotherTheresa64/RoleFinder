@@ -27,7 +27,9 @@ if (existsSync(DB_PATH)) {
     `)
     .all();
 
-  jobs = rows.map((row) => ({
+  // Score 0 = nothing in the profile matched (sales, legal, ops...). Leaving them out keeps the
+  // page light on phones now that it tracks 130+ boards.
+  jobs = rows.filter((row) => row.score > 0).map((row) => ({
     ...row,
     remote: Boolean(row.remote),
     matched: parse(row.matched),

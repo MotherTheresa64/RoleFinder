@@ -121,7 +121,13 @@ A bad slug fails that one source and prints the error; the rest of the run conti
 `profile.json` holds the weights. A skill that appears in the job title counts double,
 because a posting called "React Engineer" is a stronger signal than the word "react"
 somewhere in a requirements list. Seniority words subtract points, which keeps senior
-roles from crowding out the list. Remote postings get a small bump.
+roles from crowding out the list. Level words count too: "Engineer I" and "New Grad" add
+points, "II" and "III" subtract them.
+
+Location is part of the fit. `profile.json` has a `location` block: remote roles open to
+the US get +15, on-site roles near home are neutral, other on-site roles get -10, and roles
+only open in another country get -30. So remote US entry-level roles rise to the top, and
+the Remote filter narrows to them.
 
 Every card shows the terms that matched, so when the ranking looks wrong I can see why
 instead of guessing.
@@ -152,6 +158,10 @@ API, when running locally: `GET /api/jobs`, `GET /api/stats`,
   words in `profile.json`.
 - Large company boards almost never list junior roles. Adding smaller companies matters
   more than adding more big ones.
+- "Another country" is a fixed word list in `profile.json`. A remote role that names an
+  unlisted country still counts as open to the US.
+- The static build leaves out postings that score 0 (nothing in the profile matched),
+  which keeps the page light with 130+ boards.
 - No cross-company dedupe. The same role posted on two boards shows up twice.
 - Static mode keeps status in `localStorage`, so it does not follow you between devices.
 - Statuses are keyed by the board's job id. If a company closes and relists a role, it
@@ -190,7 +200,8 @@ otherwise from the committed `snapshot/jobs.json`; the UI (`public/app.js`) prob
 
 Per job: each profile skill adds its weight once, doubled if it appears in the title;
 role keywords count in the title (x2) or department; seniority words in the title subtract
-points; remote adds 6; the result is rounded and clamped to 0-100. Matching is whole-word
+points; `locationFit` adds the location bonus or penalty (or a flat +6 for remote when the
+profile has no `location` block); the result is rounded and clamped to 0-100. Matching is whole-word
 (`hasTerm`, alphanumeric lookarounds with escaped terms) so "staff" does not match
 "Staffing" and "git" does not match "Digital", while "c++" and "sr." still work. The same
 whole-word rule hides senior titles in `listJobs` (SQL) and in the static client filter.
